@@ -3,7 +3,8 @@ package format
 import (
 	"context"
 	"fmt"
-	"io/ioutil"
+	"io"
+
 	"net/http"
 	"sort"
 	"strings"
@@ -11,7 +12,7 @@ import (
 	"time"
 
 	"contrib.go.opencensus.io/exporter/stackdriver/propagation"
-	"github.com/google/go-github/github"
+	"github.com/google/go-github/v93/github"
 	"github.com/octo/ghbot/client"
 	"github.com/octo/ghbot/event"
 	"go.opencensus.io/plugin/ochttp"
@@ -207,7 +208,7 @@ func format(ctx context.Context, in string) (string, error) {
 		return "", fmt.Errorf("unexpected status: %s", res.Status)
 	}
 
-	out, err := ioutil.ReadAll(res.Body)
+	out, err := io.ReadAll(res.Body)
 	if err != nil {
 		return "", err
 	}

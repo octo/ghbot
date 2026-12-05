@@ -10,7 +10,7 @@ import (
 	"strconv"
 
 	"contrib.go.opencensus.io/exporter/stackdriver/propagation"
-	"github.com/google/go-github/github"
+	"github.com/google/go-github/v93/github"
 	"github.com/octo/ghbot/config"
 	"github.com/octo/retry"
 	"go.opencensus.io/plugin/ochttp"
@@ -49,12 +49,17 @@ func New(ctx context.Context, owner, repo string) (*Client, error) {
 		},
 	}
 
+	ghClient, err := github.NewClient(github.WithHTTPClient(&http.Client{
+		Transport: t,
+	}))
+	if err != nil {
+		return nil, err
+	}
+
 	return &Client{
-		owner: owner,
-		repo:  repo,
-		Client: github.NewClient(&http.Client{
-			Transport: t,
-		}),
+		owner:  owner,
+		repo:   repo,
+		Client: ghClient,
 	}, nil
 }
 
@@ -83,9 +88,9 @@ func (c *Client) WrapIssue(issue *github.Issue) *Issue {
 }
 
 func (c *Client) PullRequestBySHA(ctx context.Context, sha string) (*PR, error) {
-	refs, _, err := c.Git.GetRefs(ctx, c.owner, c.repo, "pull/")
+	refs, _, err := c.Git.ListMatchingRefs(ctx, c.owner, c.repo, "pull/")
 	if err != nil {
-		return nil, fmt.Errorf("Git.GetRefs(): %v", err)
+		return nil, fmt.Errorf("Git.ListMatchingRefs(): %v", err)
 	}
 
 	for _, ref := range refs {
@@ -130,9 +135,9 @@ func (c *Client) WrapPR(pr *github.PullRequest) *PR {
 func (c *Client) CreateStatus(ctx context.Context, name, state, desc, url, ref string) error {
 	const maxDescLen = 140
 
-	req := &github.RepoStatus{
+	req := github.RepoStatus{
 		State:       &state,
-		Description: github.String(trimLength(desc, maxDescLen)),
+		Description: new(trimLength(desc, maxDescLen)),
 		Context:     &name,
 	}
 	if url != "" {

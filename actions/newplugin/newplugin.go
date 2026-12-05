@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/google/go-github/github"
+	"github.com/google/go-github/v93/github"
 	"github.com/octo/ghbot/client"
 	"github.com/octo/ghbot/event"
 	"go.uber.org/multierr"
@@ -55,21 +55,17 @@ func process(ctx context.Context, c *client.Client, pr *client.PR) error {
 	wg := sync.WaitGroup{}
 	ch := make(chan error)
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		if err := setMilestone(ctx, c, issue); err != nil {
 			ch <- err
 		}
-	}()
+	})
 
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
+	wg.Go(func() {
 		if err := checkFiles(ctx, c, pr); err != nil {
 			ch <- err
 		}
-	}()
+	})
 
 	go func() {
 		wg.Wait()

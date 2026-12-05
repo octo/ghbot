@@ -4,7 +4,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/google/go-github/github"
+	"github.com/google/go-github/v93/github"
 )
 
 type Stage struct {
@@ -16,7 +16,7 @@ type Stage struct {
 	ref    string
 	commit string
 
-	entries []github.TreeEntry
+	entries []*github.TreeEntry
 }
 
 func (c *Client) NewStage(pr *github.PullRequest) *Stage {
@@ -34,11 +34,11 @@ func (s *Stage) Add(path, content string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.entries = append(s.entries, github.TreeEntry{
-		Path:    github.String(path),
-		Mode:    github.String("100644"),
-		Type:    github.String("blob"),
-		Content: github.String(content),
+	s.entries = append(s.entries, &github.TreeEntry{
+		Path:    new(path),
+		Mode:    new("100644"),
+		Type:    new("blob"),
+		Content: new(content),
 	})
 }
 
@@ -60,22 +60,19 @@ func (s *Stage) Commit(ctx context.Context, message string) error {
 		return err
 	}
 
-	commit, _, err := s.git.CreateCommit(ctx, s.owner, s.repo, &github.Commit{
-		Message: github.String(message),
+	commit, _, err := s.git.CreateCommit(ctx, s.owner, s.repo, github.Commit{
+		Message: new(message),
 		Tree:    commitTree,
-		Parents: []github.Commit{*baseCommit},
-	})
+		Parents: []*github.Commit{baseCommit},
+	}, nil)
 	if err != nil {
 		return err
 	}
 
-	_, _, err = s.git.UpdateRef(ctx, s.owner, s.repo, &github.Reference{
-		Ref: github.String(s.ref),
-		Object: &github.GitObject{
-			Type: github.String("commit"),
-			SHA:  commit.SHA,
-		},
-	}, false)
+	_, _, err = s.git.UpdateRef(ctx, s.owner, s.repo, s.ref, github.UpdateRef{
+		SHA:   commit.GetSHA(),
+		Force: new(false),
+	})
 	if err != nil {
 		return err
 	}

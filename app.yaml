@@ -1,4 +1,4 @@
-runtime: go121
+runtime: go127
 
 automatic_scaling:
   max_idle_instances: 1
