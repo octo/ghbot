@@ -8,7 +8,7 @@ import (
 	"log"
 	"sync"
 
-	"github.com/google/go-github/github"
+	"github.com/google/go-github/v93/github"
 	"go.opencensus.io/trace"
 )
 
@@ -59,12 +59,6 @@ func Handle(ctx context.Context, event interface{}) error {
 		return handleOrgBlock(ctx, event)
 	case *github.PageBuildEvent:
 		return handlePageBuild(ctx, event)
-	case *github.ProjectCardEvent:
-		return handleProjectCard(ctx, event)
-	case *github.ProjectColumnEvent:
-		return handleProjectColumn(ctx, event)
-	case *github.ProjectEvent:
-		return handleProject(ctx, event)
 	case *github.PublicEvent:
 		return handlePublic(ctx, event)
 	case *github.PullRequestEvent:
@@ -87,6 +81,10 @@ func Handle(ctx context.Context, event interface{}) error {
 		return handleTeam(ctx, event)
 	case *github.WatchEvent:
 		return handleWatch(ctx, event)
+	case *github.WorkflowJobEvent:
+		return handleWorkflowJob(ctx, event)
+	case *github.WorkflowRunEvent:
+		return handleWorkflowRun(ctx, event)
 	default:
 		log.Printf("unimplemented event type: %T", event)
 	}
@@ -1349,177 +1347,6 @@ func handlePageBuild(ctx context.Context, event *github.PageBuildEvent) error {
 }
 
 //
-// ProjectCard events
-//
-var projectCardHandlers = map[string]func(context.Context, *github.ProjectCardEvent) error{}
-
-// ProjectCardHandler registers a handler for ProjectCard events.
-func ProjectCardHandler(name string, hndl func(context.Context, *github.ProjectCardEvent) error) {
-	projectCardHandlers[name] = hndl
-}
-
-// handleProjectCard calls all handlers for ProjectCard events. If a handler
-// returns an error, that error is returned immediately and no further handlers
-// are called.
-func handleProjectCard(ctx context.Context, event *github.ProjectCardEvent) error {
-	ctx, span := trace.StartSpan(ctx, "Event ProjectCard")
-	span.AddAttributes(
-		trace.StringAttribute("/github/event", "ProjectCard"),
-	)
-	defer span.End()
-
-	wg := sync.WaitGroup{}
-	ch := make(chan error)
-
-	for name, hndl := range projectCardHandlers {
-		wg.Add(1)
-
-		go func(name string, hndl func(context.Context, *github.ProjectCardEvent) error) {
-			defer wg.Done()
-
-			ctx, span := trace.StartSpan(ctx, "Action "+name)
-			span.AddAttributes(
-				trace.StringAttribute("/github/bot/action", name),
-			)
-			defer span.End()
-
-			if err := hndl(ctx, event); err != nil {
-				ch <- fmt.Errorf("%q ProjectCard handler: %v", name, err)
-			}
-		}(name, hndl)
-	}
-
-	go func() {
-		wg.Wait()
-		close(ch)
-	}()
-
-	var lastErr error
-	for err := range ch {
-		if lastErr != nil {
-			log.Print(lastErr)
-		}
-		lastErr = err
-	}
-
-	return lastErr
-}
-
-//
-// ProjectColumn events
-//
-var projectColumnHandlers = map[string]func(context.Context, *github.ProjectColumnEvent) error{}
-
-// ProjectColumnHandler registers a handler for ProjectColumn events.
-func ProjectColumnHandler(name string, hndl func(context.Context, *github.ProjectColumnEvent) error) {
-	projectColumnHandlers[name] = hndl
-}
-
-// handleProjectColumn calls all handlers for ProjectColumn events. If a handler
-// returns an error, that error is returned immediately and no further handlers
-// are called.
-func handleProjectColumn(ctx context.Context, event *github.ProjectColumnEvent) error {
-	ctx, span := trace.StartSpan(ctx, "Event ProjectColumn")
-	span.AddAttributes(
-		trace.StringAttribute("/github/event", "ProjectColumn"),
-	)
-	defer span.End()
-
-	wg := sync.WaitGroup{}
-	ch := make(chan error)
-
-	for name, hndl := range projectColumnHandlers {
-		wg.Add(1)
-
-		go func(name string, hndl func(context.Context, *github.ProjectColumnEvent) error) {
-			defer wg.Done()
-
-			ctx, span := trace.StartSpan(ctx, "Action "+name)
-			span.AddAttributes(
-				trace.StringAttribute("/github/bot/action", name),
-			)
-			defer span.End()
-
-			if err := hndl(ctx, event); err != nil {
-				ch <- fmt.Errorf("%q ProjectColumn handler: %v", name, err)
-			}
-		}(name, hndl)
-	}
-
-	go func() {
-		wg.Wait()
-		close(ch)
-	}()
-
-	var lastErr error
-	for err := range ch {
-		if lastErr != nil {
-			log.Print(lastErr)
-		}
-		lastErr = err
-	}
-
-	return lastErr
-}
-
-//
-// Project events
-//
-var projectHandlers = map[string]func(context.Context, *github.ProjectEvent) error{}
-
-// ProjectHandler registers a handler for Project events.
-func ProjectHandler(name string, hndl func(context.Context, *github.ProjectEvent) error) {
-	projectHandlers[name] = hndl
-}
-
-// handleProject calls all handlers for Project events. If a handler
-// returns an error, that error is returned immediately and no further handlers
-// are called.
-func handleProject(ctx context.Context, event *github.ProjectEvent) error {
-	ctx, span := trace.StartSpan(ctx, "Event Project")
-	span.AddAttributes(
-		trace.StringAttribute("/github/event", "Project"),
-	)
-	defer span.End()
-
-	wg := sync.WaitGroup{}
-	ch := make(chan error)
-
-	for name, hndl := range projectHandlers {
-		wg.Add(1)
-
-		go func(name string, hndl func(context.Context, *github.ProjectEvent) error) {
-			defer wg.Done()
-
-			ctx, span := trace.StartSpan(ctx, "Action "+name)
-			span.AddAttributes(
-				trace.StringAttribute("/github/bot/action", name),
-			)
-			defer span.End()
-
-			if err := hndl(ctx, event); err != nil {
-				ch <- fmt.Errorf("%q Project handler: %v", name, err)
-			}
-		}(name, hndl)
-	}
-
-	go func() {
-		wg.Wait()
-		close(ch)
-	}()
-
-	var lastErr error
-	for err := range ch {
-		if lastErr != nil {
-			log.Print(lastErr)
-		}
-		lastErr = err
-	}
-
-	return lastErr
-}
-
-//
 // Public events
 //
 var publicHandlers = map[string]func(context.Context, *github.PublicEvent) error{}
@@ -2126,6 +1953,120 @@ func handleWatch(ctx context.Context, event *github.WatchEvent) error {
 
 			if err := hndl(ctx, event); err != nil {
 				ch <- fmt.Errorf("%q Watch handler: %v", name, err)
+			}
+		}(name, hndl)
+	}
+
+	go func() {
+		wg.Wait()
+		close(ch)
+	}()
+
+	var lastErr error
+	for err := range ch {
+		if lastErr != nil {
+			log.Print(lastErr)
+		}
+		lastErr = err
+	}
+
+	return lastErr
+}
+
+//
+// WorkflowJob events
+//
+var workflowJobHandlers = map[string]func(context.Context, *github.WorkflowJobEvent) error{}
+
+// WorkflowJobHandler registers a handler for WorkflowJob events.
+func WorkflowJobHandler(name string, hndl func(context.Context, *github.WorkflowJobEvent) error) {
+	workflowJobHandlers[name] = hndl
+}
+
+// handleWorkflowJob calls all handlers for WorkflowJob events. If a handler
+// returns an error, that error is returned immediately and no further handlers
+// are called.
+func handleWorkflowJob(ctx context.Context, event *github.WorkflowJobEvent) error {
+	ctx, span := trace.StartSpan(ctx, "Event WorkflowJob")
+	span.AddAttributes(
+		trace.StringAttribute("/github/event", "WorkflowJob"),
+	)
+	defer span.End()
+
+	wg := sync.WaitGroup{}
+	ch := make(chan error)
+
+	for name, hndl := range workflowJobHandlers {
+		wg.Add(1)
+
+		go func(name string, hndl func(context.Context, *github.WorkflowJobEvent) error) {
+			defer wg.Done()
+
+			ctx, span := trace.StartSpan(ctx, "Action "+name)
+			span.AddAttributes(
+				trace.StringAttribute("/github/bot/action", name),
+			)
+			defer span.End()
+
+			if err := hndl(ctx, event); err != nil {
+				ch <- fmt.Errorf("%q WorkflowJob handler: %v", name, err)
+			}
+		}(name, hndl)
+	}
+
+	go func() {
+		wg.Wait()
+		close(ch)
+	}()
+
+	var lastErr error
+	for err := range ch {
+		if lastErr != nil {
+			log.Print(lastErr)
+		}
+		lastErr = err
+	}
+
+	return lastErr
+}
+
+//
+// WorkflowRun events
+//
+var workflowRunHandlers = map[string]func(context.Context, *github.WorkflowRunEvent) error{}
+
+// WorkflowRunHandler registers a handler for WorkflowRun events.
+func WorkflowRunHandler(name string, hndl func(context.Context, *github.WorkflowRunEvent) error) {
+	workflowRunHandlers[name] = hndl
+}
+
+// handleWorkflowRun calls all handlers for WorkflowRun events. If a handler
+// returns an error, that error is returned immediately and no further handlers
+// are called.
+func handleWorkflowRun(ctx context.Context, event *github.WorkflowRunEvent) error {
+	ctx, span := trace.StartSpan(ctx, "Event WorkflowRun")
+	span.AddAttributes(
+		trace.StringAttribute("/github/event", "WorkflowRun"),
+	)
+	defer span.End()
+
+	wg := sync.WaitGroup{}
+	ch := make(chan error)
+
+	for name, hndl := range workflowRunHandlers {
+		wg.Add(1)
+
+		go func(name string, hndl func(context.Context, *github.WorkflowRunEvent) error) {
+			defer wg.Done()
+
+			ctx, span := trace.StartSpan(ctx, "Action "+name)
+			span.AddAttributes(
+				trace.StringAttribute("/github/bot/action", name),
+			)
+			defer span.End()
+
+			if err := hndl(ctx, event); err != nil {
+				ch <- fmt.Errorf("%q WorkflowRun handler: %v", name, err)
 			}
 		}(name, hndl)
 	}

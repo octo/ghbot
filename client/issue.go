@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/google/go-github/github"
+	"github.com/google/go-github/v93/github"
 )
 
 type Issue struct {
@@ -25,7 +25,7 @@ func (i *Issue) String() string {
 
 func (i *Issue) HasLabel(name string) bool {
 	for _, label := range i.Issue.Labels {
-		if label.Name != nil && *label.Name == name {
+		if label.Name == name {
 			return true
 		}
 	}
@@ -34,11 +34,11 @@ func (i *Issue) HasLabel(name string) bool {
 }
 
 func (i *Issue) Milestone(ctx context.Context, id int) error {
-	_, _, err := i.client.Issues.Edit(ctx, i.client.owner, i.client.repo, i.Number(), &github.IssueRequest{
-		Milestone: github.Int(id),
+	_, _, err := i.client.Issues.Update(ctx, i.client.owner, i.client.repo, i.Number(), github.UpdateIssueRequest{
+		Milestone: github.Ptr(id),
 	})
 	if err != nil {
-		return fmt.Errorf("Issues.Edit(%d, {Milestone: %d}): %v", i.Number(), id, err)
+		return fmt.Errorf("Issues.Update(%d, {Milestone: %d}): %v", i.Number(), id, err)
 	}
 	return nil
 }

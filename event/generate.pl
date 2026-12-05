@@ -33,9 +33,6 @@ my @eventTypes = qw(
     Organization
     OrgBlock
     PageBuild
-    ProjectCard
-    ProjectColumn
-    Project
     Public
     PullRequest
     PullRequestReview
@@ -47,6 +44,8 @@ my @eventTypes = qw(
     TeamAdd
     Team
     Watch
+    WorkflowJob
+    WorkflowRun
 );
 
 print <<EOF;
@@ -60,7 +59,7 @@ import (
 	"log"
 	"sync"
 
-	"github.com/google/go-github/github"
+	"github.com/google/go-github/v93/github"
 	"go.opencensus.io/trace"
 )
 
