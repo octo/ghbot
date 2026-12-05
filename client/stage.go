@@ -35,10 +35,10 @@ func (s *Stage) Add(path, content string) {
 	defer s.mu.Unlock()
 
 	s.entries = append(s.entries, &github.TreeEntry{
-		Path:    github.Ptr(path),
-		Mode:    github.Ptr("100644"),
-		Type:    github.Ptr("blob"),
-		Content: github.Ptr(content),
+		Path:    new(path),
+		Mode:    new("100644"),
+		Type:    new("blob"),
+		Content: new(content),
 	})
 }
 
@@ -61,7 +61,7 @@ func (s *Stage) Commit(ctx context.Context, message string) error {
 	}
 
 	commit, _, err := s.git.CreateCommit(ctx, s.owner, s.repo, github.Commit{
-		Message: github.Ptr(message),
+		Message: new(message),
 		Tree:    commitTree,
 		Parents: []*github.Commit{baseCommit},
 	}, nil)
@@ -71,7 +71,7 @@ func (s *Stage) Commit(ctx context.Context, message string) error {
 
 	_, _, err = s.git.UpdateRef(ctx, s.owner, s.repo, s.ref, github.UpdateRef{
 		SHA:   commit.GetSHA(),
-		Force: github.Ptr(false),
+		Force: new(false),
 	})
 	if err != nil {
 		return err

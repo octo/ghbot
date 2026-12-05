@@ -35,7 +35,7 @@ func (i *Issue) HasLabel(name string) bool {
 
 func (i *Issue) Milestone(ctx context.Context, id int) error {
 	_, _, err := i.client.Issues.Update(ctx, i.client.owner, i.client.repo, i.Number(), github.UpdateIssueRequest{
-		Milestone: github.Ptr(id),
+		Milestone: new(id),
 	})
 	if err != nil {
 		return fmt.Errorf("Issues.Update(%d, {Milestone: %d}): %v", i.Number(), id, err)

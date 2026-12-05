@@ -3,7 +3,8 @@ package format
 import (
 	"context"
 	"fmt"
-	"io/ioutil"
+	"io"
+
 	"net/http"
 	"sort"
 	"strings"
@@ -207,7 +208,7 @@ func format(ctx context.Context, in string) (string, error) {
 		return "", fmt.Errorf("unexpected status: %s", res.Status)
 	}
 
-	out, err := ioutil.ReadAll(res.Body)
+	out, err := io.ReadAll(res.Body)
 	if err != nil {
 		return "", err
 	}

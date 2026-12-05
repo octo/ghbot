@@ -137,7 +137,7 @@ func (c *Client) CreateStatus(ctx context.Context, name, state, desc, url, ref s
 
 	req := github.RepoStatus{
 		State:       &state,
-		Description: github.Ptr(trimLength(desc, maxDescLen)),
+		Description: new(trimLength(desc, maxDescLen)),
 		Context:     &name,
 	}
 	if url != "" {
