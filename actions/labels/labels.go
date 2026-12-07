@@ -1,12 +1,6 @@
-// Package changelog ensures that a pull request contians changelog information.
-//
-// Users may add `ChangeLog: [text]` to the pull request description. Text is a
-// single change log entry along the lines of "Foo plugin: Implemented a
-// thing.".
-//
-// For trivial changes, maintainers may set the "Unlisted Change" label which
-// allows submission without change log information. If both are present, text
-// and label, label wins out and now change log entry is being created.
+// Package labels ensures that a pull request has the appropriate category
+// label (Fix, Feature, or Maintenance) and adds the "v5" label for PRs
+// targeting the "v5/main" branch.
 package labels
 
 import (
@@ -30,6 +24,7 @@ const (
 	labelFeature     = "Feature"
 	labelFix         = "Fix"
 	labelMaintenance = "Maintenance"
+	labelV5          = "v5"
 )
 
 var requiredLabels = stringset.New(labelFix, labelFeature, labelMaintenance)
@@ -62,6 +57,19 @@ func handler(ctx context.Context, e *github.PullRequestEvent) error {
 
 	pr := c.WrapPR(e.GetPullRequest())
 	ref := pr.Head.GetSHA()
+
+	if pr.GetBase().GetRef() == "v5/main" && !gotLabels.Contains(labelV5) {
+		issue, err := pr.Issue(ctx)
+		if err != nil {
+			return err
+		}
+
+		if err := issue.AddLabel(ctx, labelV5); err != nil {
+			return err
+		}
+
+		gotLabels.Add(labelV5)
+	}
 
 	relevantLabels := gotLabels.Intersect(requiredLabels)
 	if relevantLabels.Len() == 1 {
