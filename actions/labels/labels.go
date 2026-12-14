@@ -33,6 +33,10 @@ func init() {
 	event.PullRequestHandler("labels", handler)
 }
 
+func isV5Branch(b string) bool {
+	return b == "v5/main" || strings.HasPrefix(b, "collectd-5.")
+}
+
 func handler(ctx context.Context, e *github.PullRequestEvent) error {
 	triggerOn := map[string]bool{
 		"edited":      true,
@@ -58,7 +62,7 @@ func handler(ctx context.Context, e *github.PullRequestEvent) error {
 	pr := c.WrapPR(e.GetPullRequest())
 	ref := pr.Head.GetSHA()
 
-	if pr.GetBase().GetRef() == "v5/main" && !gotLabels.Contains(labelV5) {
+	if isV5Branch(pr.GetBase().GetRef()) && !gotLabels.Contains(labelV5) {
 		issue, err := pr.Issue(ctx)
 		if err != nil {
 			return err
