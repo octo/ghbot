@@ -13,6 +13,8 @@ import (
 	"github.com/octo/ghbot/event"
 )
 
+const tagPrefix = "collectd-"
+
 func init() {
 	event.PullRequestHandler("milestone", handler)
 }
@@ -31,11 +33,16 @@ func handler(ctx context.Context, e *github.PullRequestEvent) error {
 
 	ref := pr.PullRequest.Base.GetRef()
 
-	// This is likely a PR for the main branch.
-	if !strings.HasPrefix(ref, "collectd-") {
+	var version string
+	switch {
+	case strings.HasPrefix(ref, tagPrefix):
+		version = strings.TrimPrefix(ref, tagPrefix)
+	case ref == "v5/main":
+		version = "5.13"
+	default:
+		// This is likely a PR for the main branch.
 		return nil
 	}
-	version := strings.TrimPrefix(ref, "collectd-")
 
 	// Only issues report the milestone :(
 	i, err := pr.Issue(ctx)
