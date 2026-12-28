@@ -7,6 +7,7 @@ require (
 	cloud.google.com/go/datastore v1.28.0
 	contrib.go.opencensus.io/exporter/stackdriver v0.13.14
 	github.com/google/go-github/v93 v93.0.0
+	github.com/google/go-github/v94 v94.0.0
 	github.com/mtraver/gaelog v1.1.6
 	github.com/octo/retry v1.2.0
 	go.opencensus.io v0.24.0
